@@ -1,0 +1,87 @@
+spring:
+  application:
+    name: ai-investor-gateway
+  datasource:
+    url: jdbc:mysql://localhost:3306/ai_investor?useSSL=false&serverTimezone=Asia/Kolkata&allowPublicKeyRetrieval=true
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+        format_sql: true
+        jdbc:
+          time_zone: Asia/Kolkata
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 20
+          max-idle: 10
+  kafka:
+    bootstrap-servers: ${KAFKA_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      retries: 3
+      acks: all
+    consumer:
+      group-id: ai-investor-gateway
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.aiinvestor.*"
+
+server:
+  port: 8080
+  servlet:
+    context-path: /
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:bXlTZWNyZXRLZXlGb3JBSUluZGlhbkludmVzdG9yQXBwMjAyNA==}
+    expiration-ms: 86400000   # 24 hours
+  market-data:
+    nse-api-url: ${NSE_API_URL:https://www.nseindia.com/api}
+    yahoo-finance-url: https://query1.finance.yahoo.com/v8/finance
+    refresh-interval-seconds: 60
+  ai:
+    anthropic-api-key: ${ANTHROPIC_API_KEY:}
+    openai-api-key: ${OPENAI_API_KEY:}
+    model: claude-opus-4-5
+    max-tokens: 4096
+  video:
+    ffmpeg-path: ${FFMPEG_PATH:/usr/bin/ffmpeg}
+    output-dir: ${VIDEO_OUTPUT_DIR:/tmp/ai-investor/videos}
+    s3-bucket: ${S3_BUCKET:ai-investor-videos}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+logging:
+  level:
+    com.aiinvestor: DEBUG
+    org.springframework.security: WARN
+    org.hibernate.SQL: WARN
